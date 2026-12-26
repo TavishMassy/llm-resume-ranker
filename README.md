@@ -20,17 +20,45 @@ python -m pip install -r requirements.txt
 playwright install chromium
 ```
 
-Configure either backend (if `GEMINI_API_KEY` is omitted, the pipeline falls back to local Ollama):
+Configure either backend (if `GEMINI_API_KEY` is missing or does not contain `AIza`, the pipeline falls back automatically to local Ollama):
+
+#### 1. Cloud Mode (Gemini API)
+
+Create a `.env` file in the repository root and assign your key to `GEMINI_API_KEY`:
+
+```ini
+GEMINI_API_KEY=AIzaSy...
+```
+
+> [!IMPORTANT]
+> `src/engine.py` reads `os.getenv("GEMINI_API_KEY")` directly and does **not** auto-load `.env` via `python-dotenv`. Load it into your shell before running `python main.py`:
+>
+> - **Linux / macOS / Git Bash:** `set -a; source .env; set +a` (or `export GEMINI_API_KEY="AIzaSy..."`)
+> - **Windows PowerShell:** `Get-Content .env | ForEach-Object { if ($_ -match '^([^#=]+)=(.*)$') { [System.Environment]::SetEnvironmentVariable($matches[1].Trim(), $matches[2].Trim()) } }` (or `$env:GEMINI_API_KEY="AIzaSy..."`)
+
+*(Do **not** commit `.env` to Git—keep your API key local.)*
+
+#### 2. Local Mode Fallback (Ollama — No API Key Required)
+
+Install Ollama, ensure it is running on `http://localhost:11434/api`, and pull the default model configured in `src/backup_engine.py`:
 
 ```bash
-# Cloud mode (optional)
-export GEMINI_API_KEY="AIza..."
-
-# Local mode fallback
 ollama pull llama3
 ```
 
-Launch the 9-phase interactive Control Tower CLI:
+#### Key Runtime Configuration
+
+| File | Setting | Default | Purpose |
+|---|---|---|---|
+| `src/engine.py` | `MODEL_NAME` / `VLM_NAME` | `gemini-flash-latest` / `gemini-flash-lite-latest` | Cloud text & vision models |
+| `src/engine.py` | `TOKEN_LIMIT` | `800000` | Daily token cap before auto-failover to Ollama (tracked in `data/usage_log.json`) |
+| `src/backup_engine.py` | `model` / `max_ctx` | `llama3` / `4096` | Local Ollama model and context window |
+| `main.py` | `MAX_TOURNAMENT_SIZE` | `50` | Maximum candidates entering the Colosseum tournament |
+| `main.py` | `WINNERS_CIRCLE` | `10` | Final shortlist size |
+| `main.py` | `PRIVACY_MODE` | `False` | When `True`, runs PII extraction locally via Ollama before cloud analysis |
+| `main.py` | `RESUME_LEN` | `3000` | Character cap passed per resume (`3000` jr/mid, `5000` senior) |
+
+Drop candidate `.pdf`, `.docx`, or `.txt` files into `data/resumes/` (or generate synthetic test resumes with `python resume_gen.py`), then launch the 9-phase interactive Control Tower CLI:
 
 ```bash
 python main.py
