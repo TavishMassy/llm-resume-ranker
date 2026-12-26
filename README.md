@@ -1,194 +1,209 @@
-# 🏛️ The Colosseum Protocol
+# llm-resume-ranker (The Colosseum Protocol)
 
-### *Autonomous Recruitment Audit & Ranking Architecture*
+Multi-stage LLM recruitment audit and ranking pipeline that deduplicates resumes, filters candidates with MiniLM vector search and a Cross-Encoder, masks PII, verifies portfolio links via Playwright, and ranks finalists via a binary-search LLM tournament with automatic Gemini-to-Ollama failover.
 
-**The Colosseum** is an enterprise-grade AI pipeline designed to automate the recruitment "due diligence" process. Unlike standard resume parsers, Colosseum acts as a **Brutal Executive Auditor**: it strips away buzzwords, validates claims against live web evidence, anonymizes PII to remove bias, and ranks candidates using a rigorous "Tournament" system before generating executive-level dossiers.
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?style=flat-square&logo=pytorch&logoColor=white)
+![scikit--learn](https://img.shields.io/badge/scikit--learn-F7931E?style=flat-square&logo=scikit-learn&logoColor=white)
+![Pandas](https://img.shields.io/badge/Pandas-150458?style=flat-square&logo=pandas&logoColor=white)
+![NumPy](https://img.shields.io/badge/NumPy-013243?style=flat-square&logo=numpy&logoColor=white)
+![Ollama](https://img.shields.io/badge/Ollama-000000?style=flat-square&logo=ollama&logoColor=white)
+![Gemini API](https://img.shields.io/badge/Gemini%20API-4285F4?style=flat-square)
+![Playwright](https://img.shields.io/badge/Playwright-2EAD33?style=flat-square)
 
-It operates on a **Hybrid Engine**, capable of switching seamlessly between Cloud (Gemini) for speed and Local (Llama-3/Ollama) for privacy/GDPR compliance.
-
----
-
-## ⚡ Core Capabilities
-
-### 1. 🛡️ The "Euro-Local" Hybrid Engine
-
-* **Smart Switching:** Detects API keys to determine whether to use Cloud (Gemini) or Local (Llama-3) backends.
-* **Sandwich Context Strategy:** For local models with limited context (e.g., 4k tokens), it uses a "Sliding Window" technique to process massive resumes without forgetting instructions or output formats.
-* **Vision Rescue:** An "Oracle" module uses Vision LLMs to OCR and rescue image-based resumes from the quarantine folder.
-
-### 2. 🕵️ Deep-Dive Intelligence (The Masquerade)
-
-* **PII Anonymization:** Using a Split-Protocol, it extracts and masks Name, Phone, and Email (e.g., `CANDIDATE_4a2b`) *before* business logic is applied, ensuring unbiased analysis.
-* **Live Forensic Scraping:** The `FactChecker` module uses **Playwright** to visit candidate links (GitHub, Portfolios) and scrape "Ground Truth" evidence to verify resume claims against reality.
-* **Risk Audit:** Classifies candidates as **High/Medium/Low Risk** based on job hopping, notice period discrepancies, and timeline gaps.
-
-### 3. ⚔️ The Arena (Ranking & Tournament)
-
-* **Cross-Encoder Re-Ranking:** Uses MS-MARCO models to score candidates not just on keywords, but on semantic relevance to the "Battle Sheet".
-* **Binary Search Tournament:** Candidates fight 1v1 "battles" using LLM logic to find their exact insertion point in the ranking list, rather than arbitrary scoring.
-* **Deal-Breaker Sniper:** Automatically penalizes candidates missing mandatory certifications or specific "Must-Haves" (e.g., Notice Period > 60 Days).
-
-### 4. 🧪 Synthetic Stress Testing
-
-* **Chaos Generator:** Includes a `resume_gen.py` module that generates adversarial synthetic resumes ("Job Hoppers", "Corporate Traps" with 90-day notice periods, "Ghosts" with missing contact info) to validate the system's detection logic.
-
----
-
-## 🛠️ Installation
-
-### Prerequisites
-
-* Python 3.10+
-* [Ollama](https://ollama.com/) (For Local Mode)
-* [Playwright](https://playwright.dev/) (For Web Scraping)
-
-### Setup
+## Quickstart
 
 ```bash
-# 1. Clone the repository
-git clone https://github.com/your-repo/colosseum.git
-cd colosseum
-
-# 2. Install Dependencies
-pip install -r requirements.txt
-
-# 3. Install Playwright Browsers (Required for 'Masquerade' Scraper)
+git clone https://github.com/TavishMassy/llm-resume-ranker.git
+cd llm-resume-ranker
+python -m pip install -r requirements.txt
 playwright install chromium
+```
 
-# 4. (Optional) Pull Local Model for Privacy Mode
+Configure either backend (if `GEMINI_API_KEY` is omitted, the pipeline falls back to local Ollama):
+
+```bash
+# Cloud mode (optional)
+export GEMINI_API_KEY="AIza..."
+
+# Local mode fallback
 ollama pull llama3
-
 ```
 
----
-
-## ⚙️ Configuration
-
-### 1. The Battle Sheet
-
-Define your target role in `data/job_data/battle_sheet.json`. This controls the AI's judgment criteria.
-
-```json
-{
-  "role": "Senior Backend Engineer",
-  "must_haves": ["Rust", "Kubernetes", "English C1"],
-  "deal_breakers": ["No remote experience", "Notice period > 60 days"],
-  "cultural_vibe": "Fast-paced, chaotic, ownership-heavy",
-  "keywords_for_scan": ["Kafka", "Redis", "System Design"]
-}
-
-```
-
-### 2. Environment
-
-Create a `.env` file (Optional). If skipped, the system defaults to **Local Mode**.
-
-```ini
-GEMINI_API_KEY=AIzaSy... 
-
-```
-
----
-
-## 🚀 Execution Workflow
-
-The system is controlled via the **Agency Control Tower** (`main.py`).
+Launch the 9-phase interactive Control Tower CLI:
 
 ```bash
 python main.py
-
 ```
 
-This launches an interactive CLI menu to guide you through the 9-Phase Pipeline:
+Target role criteria, must-haves, deal-breakers, and keyword anchors are configured in `data/job_data/battle_sheet.json`.
 
-### 📥 Phase 1: Ingestion
+## Usage & Control Tower Menu
 
-* **Option 1 (Extractor):** Hashes and extracts text from PDFs/DOCX. Deduplicates by content MD5.
-* **Option 2 (Oracle):** Rescues corrupt or image-based PDFs using Vision LLMs.
-
-### 🧠 Phase 2: Intelligence
-
-* **Option 3 (Scout):** Vector-based filtering (MiniLM) to reduce the pool size.
-* **Option 4 (Re-Ranker):** Semantic Cross-Encoder scoring to bubble up the best matches.
-* **Option 5 (Masquerade):** The heavy lifting. Masks PII, scrapes web evidence, and performs the initial Risk Audit.
-
-### ⚔️ Phase 3: The Tournament
-
-* **Option 6 (Colosseum):** Candidates fight for rank using Binary Search battles. High-risk candidates are purged.
-* **Option 7 (Auditor):** Writes the final "Investment Memo" for the winners.
-
-### 📤 Phase 4: Publication
-
-* **Option 8 (Lite Export):** Generates a CSV Data Pack.
-* **Option 9 (Designer):** Generates the final PDF Dossier.
-
----
-
-## 🛠️ Developer Utilities
-
-The project includes root-level tools for testing and debugging:
-
-### `resume_gen.py` (Chaos Monkey)
-
-Generates synthetic resumes to stress-test the Auditor's risk detection.
-
-```bash
-python resume_gen.py
-
-```
-
-* **Creates:** "Alphas" (Perfect candidates), "Traps" (Good skills, 90-day notice), "Hoppers" (Job hoppers), and "Ghosts" (No contact info).
-
-### `peek_data.py` (Data Inspector)
-
-Allows you to inspect the binary Parquet databases directly in the terminal without needing a data viewer.
-
-```bash
-python peek_data.py
-
-```
-
-* **Displays:** The first 5 rows of `candidates_reranked.parquet` with rich formatting.
-
----
-
-## 📂 Project Structure
+Running `python main.py` opens the interactive `AgencyControl` menu (`main.py`). Run options `1` through `9` in sequence (or re-run any single phase against the saved Parquet checkpoints in `data/result/`):
 
 ```text
-colosseum/
-├── main.py               # 🎛️ The Control Tower (CLI Entry Point)
-├── resume_gen.py         # 🧪 Synthetic Data Generator
-├── peek_data.py          # 🧐 Parquet Data Inspector
-├── requirements.txt      # 📦 Dependency List
-├── data/
-│   ├── resumes/          # Raw Input
-│   ├── quarantine/       # Corrupt/Image files (Rescued by Oracle)
-│   └── result/           # Parquet DBs, JSON Reports, Final PDFs
-└── src/
-    ├── engine.py         # Cloud Engine (Gemini)
-    ├── backup_engine.py  # Local Engine (Llama-3 Sandwich Logic)
-    ├── extractor.py      # Hash-based Ingestion & OCR
-    ├── oracle.py         # Vision LLM Rescue for images
-    ├── scout.py          # Vector Search & Density Audit
-    ├── reranker.py       # Cross-Encoder & Deal-Breaker Logic
-    ├── masquerade.py     # PII Masking, Web Scraping, Risk Audit
-    ├── auditor.py        # Narrative Generation
-    ├── designer.py       # PDF Generator
-    └── datapack.py       # CSV Generator
-
+╭───────────── Control Tower ─────────────╮
+│ 1. Extractor (PDF -> Text)              │
+│ 2. Oracle (IMG -> Text)                 │
+│ 3. Scout (Noice Filter)                 │
+│ 4. Re-Ranker (Top Filter)               │
+│ 5. Masquerade (Blind Hiring)            │
+│ 6. Colosseum (Tournament)               │
+│ 7. Auditor (Deep Analysis)              │
+│ ---------------------------             │
+│ 8. Export Lite Report (Fast CSV)        │
+│ 9. Generate Design PDF                  │
+│ ---------------------------             │
+│ r. RESET SYSTEM (Delete & Quit)         │
+│ q. Quit                                 │
+╰─────────────────────────────────────────╯
+Option:
 ```
 
----
+| Option | Module | What It Does | Output Written |
+|---|---|---|---|
+| `1` | `src/extractor.py` | Extracts `.pdf`/`.docx`/`.txt` from `data/resumes/`, deduplicates via MD5, quarantines unreadable files | `data/result/candidates.parquet` |
+| `2` | `src/oracle.py` | Runs VLM OCR (`gemini-flash-lite-latest`) on quarantined image/scanned PDFs and merges rescued text | `data/result/candidates.parquet` |
+| `3` | `src/scout.py` | MiniLM vector similarity + anchor filter + POS density audit (keeps top 25%, min 50) | `data/result/candidates_scouted.parquet` |
+| `4` | `src/reranker.py` | MS-MARCO Cross-Encoder + ROI/culture bonuses + deal-breaker penalties (capped at `MAX_TOURNAMENT_SIZE = 50`) | `data/result/candidates_reranked.parquet` |
+| `5` | `src/masquerade.py` | Scrapes candidate links via Playwright, masks PII, extracts structured metadata & risk audit | `data/result/candidates_reranked.parquet` |
+| `6` | `src/colosseum.py` | Purges `High` risk candidates and runs 1v1 binary-search LLM tournament (`WINNERS_CIRCLE = 10`) | `data/result/candidates_processed.parquet`, `final_report.json` |
+| `7` | `src/auditor.py` | Combines Phase 5 facts with Phase 6 battle logs into executive selection rationales | `data/result/enriched_report.json` |
+| `8` | `src/datapack.py` | Exports qualified shortlist plus scouted pool as a spreadsheet-friendly CSV | `data/result/Client_Data_Pack.csv` |
+| `9` | `src/designer.py` | Renders the shortlist into a formatted multi-page PDF report | `data/result/Shortlist_Dossier.pdf` |
+| `r` | `main.py` | Prompts for `RESET` confirmation, then wipes `data/resumes/`, `data/quarantine/`, and `data/result/` | — |
+| `q` | `main.py` | Exits the Control Tower CLI | — |
 
-## ⚠️ Security & Privacy
+> [!TIP]
+> You can also chain steps in one input (e.g., typing `134` at `Option:` triggers Options `1`, `3`, and `4` in order because `main.py` checks `if "<n>" in choice:`).
 
-* **GDPR Compliance:** When no API key is provided, the system runs entirely on `localhost` using Ollama. No candidate data leaves the machine.
-* **Bias Mitigation:** The **Masquerade** module uses a strict "Split Protocol":
-1. **Op A (PII Scout):** Extracts & Masks Identity.
-2. **Op B (Analyst):** Analyzes *only* the masked text for skills/risk.
+### Configuring `battle_sheet.json`
 
+Edit `data/job_data/battle_sheet.json` before running Options `3`–`7`:
 
+- `role` & `location_preference`: Target title and geography fed into the judge prompt.
+- `summary_for_vector_search`: Dense paragraph used by `SmartScout` and `ReRanker`.
+- `must_haves` & `deal_breakers`: Hard criteria enforced as `-10.0` / `-15.0` penalties in `ReRanker` and disqualification rules in `Masquerade`.
+- `keywords_for_scan`: Anchor keywords for `SmartScout` filtering and regex skill extraction.
+- `nice_to_haves` & `cultural_vibe`: Bonus scoring terms in `ReRanker`.
 
----
+## System Architecture
 
-> *"Treats every hire as a high-stakes capital allocation."* — **The Colosseum Protocol**
+```mermaid
+flowchart TD
+    rawDir["data/resumes/ (.pdf, .docx, .txt)"] --> extractor["1. ResumeExtractor (MD5 dedupe)"]
+    extractor -->|"image / empty PDF"| oracle["2. VisionOracle (VLM rescue)"]
+    extractor --> scout["3. SmartScout (all-MiniLM-L6-v2)"]
+    oracle --> scout
+    scout --> reranker["4. ReRanker (ms-marco-MiniLM-L-6-v2)"]
+    reranker --> masquerade["5. Masquerade (PII mask & Playwright)"]
+    masquerade --> colosseum["6. Colosseum (Binary-Search Tournament)"]
+    colosseum --> auditor["7. Auditor (Executive Rationale)"]
+    auditor --> exports["8. Client_Data_Pack.csv / 9. Shortlist_Dossier.pdf"]
+```
+*Nine-phase pipeline orchestrated by `AgencyControl` in `main.py`, persisting intermediate Parquet checkpoints inside `data/result/`.*
+
+## Hybrid Engine & Failover Flow
+
+```mermaid
+sequenceDiagram
+    participant P as Pipeline Module
+    participant E as Engine
+    participant G as Gemini Cloud
+    participant L as LocalEngine Ollama
+    P->>E: think with prompt text
+    alt Token budget below 800000 and API key valid
+        E->>G: generate_content JSON mode
+        G-->>E: JSON response and token usage
+        E->>E: Lock and update data/usage_log.json
+    else Missing key, budget hit, or retries exhausted
+        E->>L: generate via localhost 11434
+        L-->>E: Cleaned JSON response
+    end
+    E-->>P: Parsed dict result
+```
+*Thread-safe token accounting (`TOKEN_LIMIT = 800000`) and automatic failover from `gemini-flash-latest` to local `llama3` (`src/engine.py`, `src/backup_engine.py`).*
+
+## Key Engineering Features & Guardrails
+
+- **Content-Hash Deduplication & VLM Rescue:** `ResumeExtractor` hashes file bytes with MD5 to eliminate renamed duplicates and falls back from `pymupdf4llm` Markdown to raw PyMuPDF text; `VisionOracle` renders quarantined PDFs to JPEG for multimodal OCR via `gemini-flash-lite-latest` (`src/extractor.py`, `src/oracle.py`).
+- **Anti-Keyword-Stuffing Scout:** `SmartScout` pairs `all-MiniLM-L6-v2` cosine similarity with an anchor-keyword gate and a spaCy POS density audit that halves scores when noun/proper-noun share exceeds 40% (`src/scout.py`).
+- **Cross-Encoder Precision & Deal-Breaker Penalties:** `ReRanker` scores candidates with `cross-encoder/ms-marco-MiniLM-L-6-v2`, applies ROI/metric and culture-vibe bonuses, and subtracts `-10.0` per missing must-have entity and `-15.0` for violated explicit deal-breakers (`src/reranker.py`).
+- **Live Portfolio Verification & PII Masking:** `Masquerade` runs headless Playwright via `FactChecker` to scrape non-social candidate links (up to 5,000 chars) and masks name, phone, and location into `CANDIDATE_<id>` / `{PHONE.}` / `{LOCATION.}` tokens—optionally executing PII extraction locally when `PRIVACY_MODE=True` (`src/masquerade.py`).
+- **Binary-Search Tournament & Risk Purge:** `Colosseum` disqualifies `High` risk entries before running 1v1 binary-search LLM comparisons to place finalists into a capped `WINNERS_CIRCLE = 10` (`MAX_TOURNAMENT_SIZE = 50`) (`src/colosseum.py`).
+- **Context-Window Sandwiching:** `LocalEngine.think_sandwich` splits oversized resumes into overlapping chunks fitting Ollama's `4096`-token context and synthesizes partial verdicts into one JSON decision (`src/backup_engine.py`).
+
+## Benchmarks / Evaluation Results
+
+Recorded from a synthetic chaos-test run generated by `resume_gen.py` (`n=21` candidates across 5 adversarial archetypes evaluated against `data/job_data/battle_sheet.json`, saved in `data/result/enriched_report.json`).
+
+| Archetype | Count | Rank Range | Avg Match Score (Min to Max) | High Risk | Medium Risk | Low Risk |
+|---|---:|---:|---:|---:|---:|---:|
+| `Alpha` (target profile) | 5 | 1–5 | -14.10 (-14.26 to -13.94) | 1 | 3 | 1 |
+| `Ghost` (missing contact) | 3 | 11–13 | -43.22 (-43.25 to -43.17) | 0 | 1 | 2 |
+| `Trap` (90-day notice) | 5 | 6–14 | -47.36 (-47.41 to -47.29) | 5 | 0 | 0 |
+| `Glitch` (malformed contact) | 3 | 7–16 | -57.00 (-57.13 to -56.81) | 0 | 3 | 0 |
+| `Hopper` (short tenures) | 5 | 17–21 | -58.33 (-58.35 to -58.32) | 1 | 4 | 0 |
+
+All `5/5` target `Alpha` candidates placed in ranks `#1–#5` with a **+29 point** mean score separation over the next-highest archetype, and `5/5` `Trap` (90-day notice) profiles were flagged `High` risk.
+
+> [!NOTE]
+> **Live Forensic Catch (`Alpha Candidate 4`):** In `data/result/enriched_report.json`, Playwright scraped `https://github.com/torvalds` and flagged `Alpha Candidate 4` as `High` risk (`Contradictions Found, Identity Mismatch`) after detecting that the GitHub profile belonged to Linus Torvalds while the resume claimed employment at Uber/Zomato/Swiggy.
+
+## Key Engineering Decisions & Trade-Offs
+
+- **Binary-Search Tournament Over Absolute 1–100 Scoring:** LLMs are notoriously noisy at assigning calibrated standalone scores across candidates; pairwise 1v1 comparisons reduce ranking to $O(n \log k)$ relative decisions anchored against the current Top-10 gatekeeper.
+- **Multi-Stage Funnel Over Direct LLM Screening:** Running MD5 dedupe → MiniLM bi-encoder (25% cut) → MS-MARCO cross-encoder (`MAX_TOURNAMENT_SIZE = 50`) avoids sending hundreds of irrelevant resumes to Playwright scraping and LLM calls.
+- **Cloud-First With Local Ollama Failover:** Using `gemini-flash-latest` with strict JSON mode keeps throughput high (`ThreadPoolExecutor(max_workers=5)`), while automatic fallback to local `llama3` protects against quota exhaustion, outages, and GDPR-sensitive workloads.
+- **Parquet Checkpoints Between Every Phase:** Persisting intermediate files (`candidates.parquet`, `candidates_scouted.parquet`, `candidates_reranked.parquet`, `candidates_processed.parquet`) makes any single phase resumable and inspectable via `peek_data.py`.
+
+## Known Limitations
+
+> [!WARNING]
+> - **Duplicate `Unqualified` Rows in `Client_Data_Pack.csv`:** `DataPackGenerator._merge_unqualified` joins against a `full_name` column that is absent in `candidates_scouted.parquet`, so all 21 qualified candidates are also appended again as `Unqualified` rows (`src/datapack.py`).
+> - **Inconsistent `Ghost` Risk Classification:** In the recorded synthetic run, `0/3` `Ghost` profiles (missing email/phone) were escalated to `High` risk (`2 Low`, `1 Medium`) despite the explicit deal-breaker rule in `battle_sheet.json`.
+> - **Quarantine Control-Flow Bug in `ResumeExtractor.run`:** The `quarantined += 1; continue` statements sit inside the `except` block after `_quarantine_file`, so unreadable PDFs (`<50` chars) that move cleanly can still fall through unless an `"error"` method flag is set (`src/extractor.py`).
+> - **No Automated Test Suite or Pinned Lockfile:** There is no `tests/` directory, CI workflow, or `LICENSE` file, and `requirements.txt` lists unpinned package names.
+
+## Repository Structure
+
+```text
+llm-resume-ranker/
+├── main.py                       # 9-phase AgencyControl interactive CLI
+├── resume_gen.py                 # Synthetic adversarial resume generator
+├── peek_data.py                  # Terminal inspector for candidates_reranked.parquet
+├── requirements.txt              # Unpinned dependency list
+├── data/
+│   ├── job_data/battle_sheet.json
+│   ├── prompts/
+│   │   ├── job_description.txt
+│   │   └── judge_ranker.txt
+│   ├── resumes/                  # Drop input .pdf, .docx, .txt resumes here (untracked local files)
+│   ├── result/                   # Parquet checkpoints, JSON reports, CSV, PDF dossier
+│   └── usage_log.json            # Daily token budget counter
+└── src/
+    ├── engine.py                 # Gemini cloud client + thread-safe token limiter
+    ├── backup_engine.py          # Ollama local client + sandwich context slicer
+    ├── extractor.py              # MD5 dedupe + PyMuPDF4LLM / DOCX / TXT parser
+    ├── oracle.py                 # VLM OCR rescue for quarantined files
+    ├── scout.py                  # MiniLM bi-encoder + spaCy density audit
+    ├── reranker.py               # MS-MARCO Cross-Encoder + deal-breaker penalties
+    ├── masquerade.py             # Playwright FactChecker + PII masking
+    ├── colosseum.py              # Risk purge + binary-search LLM tournament
+    ├── auditor.py                # Enriched JSON report & rationale generator
+    ├── datapack.py               # CSV exporter (Client_Data_Pack.csv)
+    └── designer.py               # fpdf2 PDF dossier builder (Shortlist_Dossier.pdf)
+```
+
+## Verification / Running Tests
+
+No automated `pytest` suite or CI workflow is currently included. You can inspect saved pipeline outputs or run the synthetic stress-test generator locally:
+
+```bash
+# Inspect top 5 rows of candidates_reranked.parquet
+python peek_data.py
+
+# Generate synthetic adversarial resumes into data/resumes/
+python resume_gen.py
+```
